@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: expensetracker-receipt-analyser
+
+  datasource:
+    url: jdbc:postgresql://localhost:5433/receiptanalyser
+    username: myuser
+    password: secret
+
+  jpa:
+    hibernate:
+      # Fine to get moving; Flyway is the right follow-up before this sees real data.
+      ddl-auto: update
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://dev-sizppb5m3zuup43h.us.auth0.com/
+          audiences: https://api.expensetracker
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: receipt-analyser
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # One receipt at a time, and a poll interval long enough that a slow Gemini call is not
+      # mistaken for a dead consumer and rebalanced away mid-extraction.
+      max-poll-records: 1
+      properties:
+        max.poll.interval.ms: 300000
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+server:
+  # 8080 is taken by kafka-ui in compose.yaml.
+  port: 8081
+
+gemini:
+  # Never commit the key: supply GEMINI_API_KEY through the environment.
+  api-key: ${GEMINI_API_KEY:}
+  model: gemini-2.5-flash
+  max-input-tokens: 100000
+  max-output-tokens: 100000
+
+logging:
+  level:
+    com.expensetracker.receiptanalyser: INFO

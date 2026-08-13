@@ -1,0 +1,31 @@
+# Keeps the context-load test hermetic: no Postgres, no broker, no network round-trip to Auth0.
+spring:
+  docker:
+    compose:
+      enabled: false
+
+  datasource:
+    url: jdbc:h2:mem:receiptanalyser;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # jwk-set-uri builds the decoder lazily. issuer-uri would fetch discovery metadata during
+          # context startup, which fails with no network and has nothing to do with what we test.
+          jwk-set-uri: http://localhost:0/.well-known/jwks.json
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    listener:
+      auto-startup: false
+
+gemini:
+  api-key: test-key
